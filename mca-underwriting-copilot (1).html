@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCA Underwriting Copilot — MVP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --brand: #5161FF;
+    --brand-dark: #3A4AE0;
+    --brand-light: #EEF0FF;
+    --brand-muted: #8B96FF;
+
+    --bg: #F4F5F9;
+    --bg-surface: #FFFFFF;
+    --bg-elevated: #EEF0F6;
+    --bg-card: #FFFFFF;
+    --bg-hover: #F0F2FF;
+
+    --border: rgba(0,0,0,0.08);
+    --border-active: rgba(81,97,255,0.35);
+    --border-strong: rgba(0,0,0,0.13);
+
+    --text-primary: #111827;
+    --text-secondary: #4B5563;
+    --text-muted: #9CA3AF;
+    --text-brand: #4351E8;
+
+    --green: #0E9C65;
+    --green-bg: rgba(14,156,101,0.08);
+    --amber: #C97C10;
+    --amber-bg: rgba(201,124,16,0.08);
+    --red: #D93636;
+    --red-bg: rgba(217,54,54,0.08);
+    --blue: #5161FF;
+    --blue-bg: rgba(81,97,255,0.07);
+
+    --sidebar-w: 220px;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+    --serif: 'Instrument Serif', serif;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text-primary); font-family: var(--font); font-size: 13px; line-height: 1.5; }
+
+  /* ===== APP SHELL ===== */
+  #app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* ===== SIDEBAR ===== */
+  #sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-logo {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-mark {
+    width: 28px; height: 28px;
+    background: var(--brand);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; color: #fff;
+    font-family: var(--serif);
+    font-style: italic;
+  }
+  .logo-text { font-size: 13px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.3px; }
+  .logo-sub { font-size: 10px; color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase; }
+
+  .sidebar-section { padding: 12px 12px 4px; }
+  .sidebar-section-label { font-size: 10px; color: var(--text-muted); letter-spacing: 0.8px; text-transform: uppercase; font-weight: 500; padding: 0 8px 6px; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 400;
+    transition: all 0.15s;
+    position: relative;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .nav-item.active { background: var(--blue-bg); color: var(--text-brand); border: 1px solid var(--border-active); }
+  .nav-item.active .nav-icon { color: var(--brand); }
+  .nav-icon { font-size: 14px; width: 16px; text-align: center; }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--brand);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-family: var(--mono);
+  }
+  .nav-badge.amber { background: var(--amber); }
+  .nav-badge.red { background: var(--red); }
+
+  .sidebar-user {
+    margin-top: auto;
+    padding: 12px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .user-avatar {
+    width: 30px; height: 30px;
+    background: var(--blue-bg);
+    border: 1px solid var(--border-active);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; color: var(--text-brand);
+  }
+  .user-name { font-size: 12px; font-weight: 500; }
+  .user-role { font-size: 10px; color: var(--text-muted); }
+
+  /* ===== MAIN CONTENT ===== */
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ===== TOP BAR ===== */
+  #topbar {
+    height: 52px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 20px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .topbar-title { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+  .topbar-sub { font-size: 12px; color: var(--text-muted); }
+  .topbar-sep { width: 1px; height: 20px; background: var(--border); }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12px; font-weight: 500; font-family: var(--font);
+    cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.primary:hover { background: var(--brand-dark); }
+  .btn.success { background: var(--green-bg); border-color: rgba(46,204,138,0.3); color: var(--green); }
+  .btn.danger { background: var(--red-bg); border-color: rgba(255,90,90,0.3); color: var(--red); }
+  .btn.sm { padding: 4px 8px; font-size: 11px; }
+
+  /* ===== SCREENS ===== */
+  .screen { display: none; flex: 1; overflow: hidden; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ===== INTAKE SCREEN ===== */
+  #screen-intake { flex-direction: row; overflow: hidden; }
+
+  .intake-left {
+    width: 340px; min-width: 340px;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .intake-right { flex: 1; overflow-y: auto; padding: 20px; }
+
+  .section-header {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px; font-weight: 500; color: var(--text-secondary);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .upload-zone {
+    margin: 16px;
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .upload-zone:hover { border-color: var(--brand-muted); background: var(--blue-bg); }
+  .upload-zone i { font-size: 28px; color: var(--text-muted); margin-bottom: 10px; display: block; }
+  .upload-zone-label { font-size: 12px; color: var(--text-secondary); }
+  .upload-zone-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+  .doc-list { padding: 0 16px 16px; overflow-y: auto; flex: 1; }
+  .doc-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .doc-item:hover { border-color: var(--border-strong); }
+  .doc-item.selected { border-color: var(--border-active); background: var(--blue-bg); }
+  .doc-icon { width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  .doc-icon.pdf { background: rgba(255,90,90,0.15); color: var(--red); }
+  .doc-icon.ok { background: var(--green-bg); color: var(--green); }
+  .doc-icon.warn { background: var(--amber-bg); color: var(--amber); }
+  .doc-name { font-size: 12px; font-weight: 500; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .doc-size { font-size: 10px; color: var(--text-muted); font-family: var(--mono); }
+
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .status-dot.green { background: var(--green); box-shadow: 0 0 4px var(--green); }
+  .status-dot.amber { background: var(--amber); box-shadow: 0 0 4px var(--amber); }
+  .status-dot.red { background: var(--red); box-shadow: 0 0 4px var(--red); }
+
+  .health-card {
+    margin: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+  }
+  .health-score-ring {
+    width: 80px; height: 80px;
+    position: relative;
+    margin: 0 auto 12px;
+  }
+  .health-score-ring svg { transform: rotate(-90deg); }
+  .health-score-value {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 20px; font-weight: 600;
+    color: var(--green);
+  }
+  .health-label { font-size: 11px; color: var(--text-muted); text-align: center; margin-bottom: 12px; }
+
+  .check-list { display: flex; flex-direction: column; gap: 6px; }
+  .check-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11.5px;
+  }
+  .check-item i { font-size: 13px; }
+  .check-item.pass i { color: var(--green); }
+  .check-item.fail i { color: var(--red); }
+  .check-item.warn i { color: var(--amber); }
+  .check-item.pass { color: var(--text-secondary); }
+  .check-item.fail { color: var(--red); }
+  .check-item.warn { color: var(--amber); }
+
+  .missing-docs {
+    margin: 0 16px 16px;
+    background: rgba(245,166,35,0.07);
+    border: 1px solid rgba(245,166,35,0.2);
+    border-radius: var(--radius);
+    padding: 12px;
+  }
+  .missing-title { font-size: 11px; font-weight: 500; color: var(--amber); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .missing-item { font-size: 11px; color: var(--text-secondary); padding: 3px 0; display: flex; align-items: center; gap: 6px; }
+  .missing-item::before { content: ''; width: 4px; height: 4px; background: var(--amber); border-radius: 50%; flex-shrink: 0; }
+
+  .intake-actions { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+
+  /* Right panel - doc preview */
+  .doc-preview-header {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex; align-items: center; justify-content: between; gap: 12px;
+    flex-shrink: 0;
+  }
+  .doc-preview-body { flex: 1; overflow: hidden; }
+  .doc-analysis-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .analysis-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+  }
+  .analysis-card-title { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+  .analysis-card-value { font-size: 22px; font-weight: 600; color: var(--text-primary); font-family: var(--mono); }
+  .analysis-card-label { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+  .edge-case-banner {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    font-size: 12px;
+  }
+  .edge-case-banner.warn { background: var(--amber-bg); border: 1px solid rgba(245,166,35,0.25); color: var(--amber); }
+  .edge-case-banner.error { background: var(--red-bg); border: 1px solid rgba(255,90,90,0.25); color: var(--red); }
+  .edge-case-banner.info { background: var(--blue-bg); border: 1px solid rgba(81,97,255,0.25); color: var(--text-brand); }
+
+  .ai-tag { 
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(81,97,255,0.1); border: 1px solid rgba(81,97,255,0.25);
+    color: var(--text-brand); font-size: 10px; font-weight: 500;
+    padding: 2px 7px; border-radius: 4px; letter-spacing: 0.3px;
+  }
+  .ai-tag i { font-size: 10px; }
+
+  /* ===== QUEUE SCREEN ===== */
+  #screen-queue { overflow: hidden; }
+  .queue-body { flex: 1; display: flex; overflow: hidden; }
+
+  .queue-controls {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-surface);
+    display: flex; align-items: center; gap: 10px;
+    flex-shrink: 0;
+  }
+  .queue-filter {
+    display: flex; align-items: center; gap: 4px;
+    padding: 5px 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 12px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .queue-filter:hover, .queue-filter.active { border-color: var(--border-active); color: var(--text-brand); background: var(--blue-bg); }
+  .search-bar {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 5px 10px;
+    flex: 1; max-width: 280px;
+  }
+  .search-bar input {
+    background: none; border: none; outline: none;
+    color: var(--text-primary); font-size: 12px; font-family: var(--font);
+    width: 100%;
+  }
+  .search-bar input::placeholder { color: var(--text-muted); }
+
+  .queue-table-wrap { flex: 1; overflow-y: auto; }
+  .queue-table { width: 100%; border-collapse: collapse; }
+  .queue-table thead th {
+    padding: 9px 16px;
+    text-align: left;
+    font-size: 10px; font-weight: 500; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.6px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-surface);
+    position: sticky; top: 0; z-index: 1;
+    white-space: nowrap;
+  }
+  .queue-table tbody tr {
+    border-bottom: 1px solid var(--border);
+    cursor: pointer; transition: background 0.1s;
+  }
+  .queue-table tbody tr:hover { background: var(--bg-hover); }
+  .queue-table tbody tr.urgent { border-left: 3px solid var(--red); }
+  .queue-table tbody tr.high { border-left: 3px solid var(--amber); }
+  .queue-table tbody tr.medium { border-left: 3px solid var(--brand); }
+  .queue-table tbody td { padding: 12px 16px; vertical-align: middle; }
+
+  .priority-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 4px;
+    font-size: 10px; font-weight: 600; font-family: var(--mono);
+  }
+  .priority-badge.urgent { background: var(--red-bg); color: var(--red); border: 1px solid rgba(255,90,90,0.3); }
+  .priority-badge.high { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,166,35,0.3); }
+  .priority-badge.medium { background: var(--blue-bg); color: var(--text-brand); border: 1px solid rgba(81,97,255,0.3); }
+  .priority-badge.low { background: var(--bg-elevated); color: var(--text-muted); border: 1px solid var(--border); }
+
+  .risk-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .risk-bar { height: 4px; border-radius: 2px; background: var(--bg-elevated); width: 60px; overflow: hidden; }
+  .risk-bar-fill { height: 100%; border-radius: 2px; }
+  .risk-label { font-size: 10px; font-family: var(--mono); }
+
+  .merchant-cell { display: flex; flex-direction: column; gap: 2px; }
+  .merchant-name { font-size: 12.5px; font-weight: 500; }
+  .merchant-id { font-size: 10px; color: var(--text-muted); font-family: var(--mono); }
+  .merchant-type { font-size: 10px; color: var(--text-secondary); }
+
+  .sla-cell { display: flex; flex-direction: column; gap: 2px; }
+  .sla-time { font-size: 12px; font-family: var(--mono); font-weight: 500; }
+  .sla-time.breach { color: var(--red); }
+  .sla-time.near { color: var(--amber); }
+  .sla-time.ok { color: var(--green); }
+  .sla-label { font-size: 10px; color: var(--text-muted); }
+
+  .underwriter-cell { display: flex; align-items: center; gap: 7px; }
+  .uw-avatar { width: 22px; height: 22px; border-radius: 50%; background: var(--blue-bg); border: 1px solid var(--border-active); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; color: var(--text-brand); flex-shrink: 0; }
+  .uw-name { font-size: 11.5px; }
+
+  .flag-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 4px; font-size: 10px; }
+  .flag-chip.stacking { background: rgba(255,90,90,0.1); color: var(--red); border: 1px solid rgba(255,90,90,0.2); }
+  .flag-chip.missing { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,166,35,0.2); }
+
+  .revenue-cell { font-size: 12.5px; font-family: var(--mono); font-weight: 500; }
+  .revenue-trend { font-size: 10px; color: var(--text-muted); }
+
+  /* ===== DEAL WORKSPACE ===== */
+  #screen-workspace { flex-direction: column; overflow: hidden; }
+  .workspace-body { flex: 1; display: grid; grid-template-columns: 280px 1fr 300px; overflow: hidden; }
+
+  /* Left panel */
+  .ws-left {
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .ws-merchant-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ws-merchant-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .ws-merchant-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; }
+  .ws-merchant-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 500;
+  }
+  .tag.industry { background: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border); }
+  .tag.state { background: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border); }
+
+  .ws-doc-list { flex: 1; overflow-y: auto; }
+  .ws-doc-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer; transition: background 0.1s;
+    font-size: 11.5px;
+  }
+  .ws-doc-item:hover { background: var(--bg-hover); }
+  .ws-doc-item.active { background: var(--blue-bg); border-right: 2px solid var(--brand); }
+  .ws-doc-item i { font-size: 13px; color: var(--text-muted); width: 16px; }
+  .ws-doc-label { flex: 1; }
+  .ws-doc-pages { font-size: 10px; color: var(--text-muted); font-family: var(--mono); }
+
+  .ws-timeline { padding: 12px 16px; border-top: 1px solid var(--border); }
+  .timeline-title { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+  .timeline-item { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .timeline-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+  .timeline-dot.green { background: var(--green); }
+  .timeline-dot.blue { background: var(--brand); }
+  .timeline-dot.amber { background: var(--amber); }
+  .timeline-text { font-size: 11px; color: var(--text-secondary); }
+  .timeline-time { font-size: 10px; color: var(--text-muted); font-family: var(--mono); }
+
+  /* Center panel */
+  .ws-center {
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .ws-center-tabs {
+    display: flex; align-items: center;
+    padding: 0 16px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .ws-tab {
+    padding: 12px 14px;
+    font-size: 12px; font-weight: 400;
+    color: var(--text-secondary);
+    cursor: pointer; border-bottom: 2px solid transparent;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .ws-tab:hover { color: var(--text-primary); }
+  .ws-tab.active { color: var(--text-brand); border-bottom-color: var(--brand); }
+
+  .ws-center-body { flex: 1; overflow-y: auto; padding: 16px; }
+
+  .ai-summary-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-active);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .ai-summary-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--brand), var(--brand-muted));
+  }
+  .ai-summary-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .ai-summary-title { font-size: 12.5px; font-weight: 500; flex: 1; }
+
+  .confidence-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 8px; border-radius: 4px;
+    font-size: 10px; font-family: var(--mono);
+  }
+  .confidence-badge.high { background: var(--green-bg); color: var(--green); border: 1px solid rgba(46,204,138,0.2); }
+  .confidence-badge.medium { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,166,35,0.2); }
+  .confidence-badge.low { background: var(--red-bg); color: var(--red); border: 1px solid rgba(255,90,90,0.2); }
+
+  .ai-summary-text { font-size: 12px; color: var(--text-secondary); line-height: 1.7; }
+  .ai-highlight { background: rgba(81,97,255,0.15); color: var(--text-brand); padding: 1px 4px; border-radius: 3px; font-weight: 500; }
+
+  .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .metric-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 12px 14px;
+  }
+  .metric-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .metric-value { font-size: 20px; font-weight: 600; font-family: var(--mono); }
+  .metric-value.green { color: var(--green); }
+  .metric-value.amber { color: var(--amber); }
+  .metric-value.red { color: var(--red); }
+  .metric-value.blue { color: var(--text-brand); }
+  .metric-sub { font-size: 10px; color: var(--text-muted); margin-top: 3px; }
+  .metric-change { font-size: 10px; display: flex; align-items: center; gap: 3px; }
+  .metric-change.pos { color: var(--green); }
+  .metric-change.neg { color: var(--red); }
+
+  .section-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .section-card-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+  }
+  .section-card-header i.icon { font-size: 14px; color: var(--text-muted); }
+  .section-card-header i.toggle { font-size: 12px; color: var(--text-muted); margin-left: auto; transition: transform 0.2s; }
+  .section-card-header.collapsed i.toggle { transform: rotate(-90deg); }
+  .section-card-body { padding: 14px 16px; }
+
+  .mca-detection-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .mca-detection-item:last-child { border-bottom: none; }
+  .mca-lender { font-size: 12px; font-weight: 500; flex: 1; }
+  .mca-amount { font-size: 12px; font-family: var(--mono); color: var(--red); }
+  .mca-freq { font-size: 10px; color: var(--text-muted); }
+  .mca-evidence { font-size: 10px; color: var(--text-brand); cursor: pointer; }
+
+  .stacking-meter {
+    margin-bottom: 12px;
+    background: var(--bg-elevated);
+    border-radius: 4px;
+    height: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+  .stacking-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), var(--red));
+    border-radius: 4px;
+  }
+
+  .risk-signal {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 11.5px;
+  }
+  .risk-signal:last-child { border-bottom: none; }
+  .risk-signal-icon { font-size: 14px; margin-top: 1px; flex-shrink: 0; }
+  .risk-signal-icon.red { color: var(--red); }
+  .risk-signal-icon.amber { color: var(--amber); }
+  .risk-signal-icon.green { color: var(--green); }
+  .risk-signal-text { flex: 1; color: var(--text-secondary); line-height: 1.5; }
+  .risk-signal-source { font-size: 10px; color: var(--text-muted); margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+
+  /* Right panel */
+  .ws-right {
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  .decision-panel { flex: 1; overflow-y: auto; }
+
+  .decision-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .decision-title { font-size: 12px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 12px; }
+
+  .ai-rec-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .ai-rec-label { font-size: 10px; color: var(--text-muted); margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+  .ai-rec-verdict {
+    font-size: 24px; font-weight: 700;
+    font-family: var(--mono);
+    margin-bottom: 6px;
+  }
+  .ai-rec-verdict.approve { color: var(--green); }
+  .ai-rec-verdict.refer { color: var(--amber); }
+  .ai-rec-verdict.decline { color: var(--red); }
+
+  .conf-meter { height: 6px; background: var(--bg-elevated); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+  .conf-fill { height: 100%; background: var(--green); border-radius: 3px; }
+  .conf-label { font-size: 10px; color: var(--text-muted); display: flex; justify-content: space-between; }
+
+  .notes-area {
+    width: 100%; background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    color: var(--text-primary);
+    font-size: 11.5px; font-family: var(--font);
+    resize: none; outline: none;
+    line-height: 1.6;
+    margin-bottom: 10px;
+    transition: border-color 0.15s;
+  }
+  .notes-area:focus { border-color: var(--border-active); }
+
+  .notes-label { font-size: 10px; color: var(--text-muted); margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+
+  .decision-btns { display: flex; flex-direction: column; gap: 7px; padding: 14px 16px; border-top: 1px solid var(--border); }
+  .decision-btn {
+    width: 100%; padding: 10px;
+    border-radius: var(--radius);
+    border: 1px solid;
+    font-size: 12.5px; font-weight: 600; font-family: var(--font);
+    cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    letter-spacing: 0.3px;
+  }
+  .decision-btn.approve { background: var(--green-bg); border-color: rgba(46,204,138,0.35); color: var(--green); }
+  .decision-btn.approve:hover { background: rgba(46,204,138,0.2); }
+  .decision-btn.refer { background: var(--amber-bg); border-color: rgba(245,166,35,0.35); color: var(--amber); }
+  .decision-btn.refer:hover { background: rgba(245,166,35,0.2); }
+  .decision-btn.decline { background: var(--red-bg); border-color: rgba(255,90,90,0.35); color: var(--red); }
+  .decision-btn.decline:hover { background: rgba(255,90,90,0.2); }
+  .decision-btn.ineligible { background: var(--bg-card); border-color: var(--border-strong); color: var(--text-secondary); }
+  .decision-btn.ineligible:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+  .audit-trail {
+    border-top: 1px solid var(--border);
+    padding: 10px 16px;
+  }
+  .audit-title { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+  .audit-item { display: flex; gap: 8px; font-size: 10.5px; color: var(--text-muted); margin-bottom: 5px; }
+  .audit-time { font-family: var(--mono); flex-shrink: 0; }
+
+  /* Bottom Evidence Panel (inside center) */
+  .evidence-panel {
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border);
+    max-height: 220px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .evidence-tabs {
+    display: flex; align-items: center;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--border);
+    gap: 2px;
+  }
+  .evidence-tab {
+    padding: 8px 12px; font-size: 11px;
+    color: var(--text-muted); cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .evidence-tab:hover { color: var(--text-secondary); }
+  .evidence-tab.active { color: var(--text-brand); border-bottom-color: var(--brand); }
+
+  .evidence-body { overflow-y: auto; max-height: 165px; }
+  .evidence-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .evidence-table thead th {
+    padding: 6px 12px; text-align: left;
+    font-size: 10px; font-weight: 500; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-surface);
+    position: sticky; top: 0;
+    white-space: nowrap;
+  }
+  .evidence-table tbody td { padding: 7px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .evidence-table tbody tr.highlight td { background: rgba(255,90,90,0.06); }
+  .evidence-table tbody tr:hover td { background: var(--bg-hover); }
+  .txn-desc { color: var(--text-secondary); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .txn-amount { font-family: var(--mono); font-weight: 500; }
+  .txn-amount.debit { color: var(--red); }
+  .txn-amount.credit { color: var(--green); }
+  .txn-flag { font-size: 10px; padding: 2px 5px; border-radius: 3px; }
+  .txn-flag.mca { background: rgba(255,90,90,0.1); color: var(--red); }
+  .txn-flag.nsf { background: var(--amber-bg); color: var(--amber); }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 2px; }
+
+  /* ===== NOTIFICATION TOAST ===== */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; max-width: 320px;
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s; z-index: 100;
+    pointer-events: none;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast i { font-size: 16px; }
+  #toast.success i { color: var(--green); }
+  #toast.info i { color: var(--text-brand); }
+
+  /* ===== LOW CONFIDENCE OVERLAY ===== */
+  .low-conf-overlay {
+    background: rgba(245,166,35,0.07);
+    border: 1px solid rgba(245,166,35,0.25);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 11.5px; color: var(--amber);
+    margin-bottom: 12px;
+    display: flex; align-items: flex-start; gap: 8px;
+    line-height: 1.5;
+  }
+  .low-conf-overlay i { margin-top: 1px; flex-shrink: 0; }
+
+  div[role="tabpanel"] { display: none; }
+  div[role="tabpanel"].active { display: block; }
+
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+  .inline-label { font-size: 10px; color: var(--text-muted); display: flex; align-items: center; gap: 5px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .pct-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .pct-bar-label { font-size: 11px; color: var(--text-secondary); width: 110px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pct-bar-track { flex: 1; height: 5px; background: var(--bg-elevated); border-radius: 3px; overflow: hidden; }
+  .pct-bar-fill { height: 100%; border-radius: 3px; background: var(--brand); }
+  .pct-bar-val { font-size: 10px; font-family: var(--mono); color: var(--text-muted); width: 36px; text-align: right; }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- SIDEBAR -->
+  <nav id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">M</div>
+      <div>
+        <div class="logo-text">MCA Copilot</div>
+        <div class="logo-sub">Underwriting Intelligence</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="nav-item" onclick="switchScreen('intake')" id="nav-intake">
+        <i class="fa-solid fa-file-arrow-up nav-icon"></i> Intake Validation
+        <span class="nav-badge amber">3</span>
+      </div>
+      <div class="nav-item active" onclick="switchScreen('queue')" id="nav-queue">
+        <i class="fa-solid fa-list-check nav-icon"></i> Underwriting Queue
+        <span class="nav-badge">12</span>
+      </div>
+      <div class="nav-item" onclick="switchScreen('workspace')" id="nav-workspace">
+        <i class="fa-solid fa-brain nav-icon"></i> AI Deal Workspace
+      </div>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="user-avatar">SR</div>
+      <div>
+        <div class="user-name">Sarah R.</div>
+        <div class="user-role">Sr. Underwriter</div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN AREA -->
+  <div id="main">
+    <!-- TOP BAR -->
+    <div id="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">Underwriting Queue</div>
+        <div class="topbar-sub" id="topbar-sub">12 deals pending · AI-prioritized</div>
+      </div>
+      <div class="topbar-sep"></div>
+      <div class="topbar-right">
+        <button class="btn sm"><i class="fa-solid fa-bell"></i> Alerts <span style="background:var(--red);color:#fff;font-size:9px;padding:1px 5px;border-radius:8px;margin-left:2px;">2</span></button>
+        <button class="btn sm"><i class="fa-solid fa-gear"></i></button>
+      </div>
+    </div>
+
+    <!-- =================== SCREEN: INTAKE =================== -->
+    <div id="screen-intake" class="screen">
+      <!-- Left: file list + health -->
+      <div class="intake-left">
+        <div class="section-header">
+          <i class="fa-solid fa-folder-open" style="color:var(--text-muted)"></i>
+          Submission — Apex Café Group
+        </div>
+
+        <div class="upload-zone" onclick="showToast('Uploading docs...', 'info')">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <div class="upload-zone-label">Drop files or click to upload</div>
+          <div class="upload-zone-sub">PDF, JPG, PNG · Max 50MB per file</div>
+        </div>
+
+        <div class="doc-list" style="flex:1;overflow-y:auto;">
+          <div class="doc-item selected" onclick="selectDoc(this, 'bank1')">
+            <div class="doc-icon ok"><i class="fa-solid fa-file-pdf"></i></div>
+            <div style="flex:1">
+              <div class="doc-name">bank_stmt_jan_mar_2024.pdf</div>
+              <div class="doc-size">3.2 MB · 18 pages</div>
+            </div>
+            <div class="status-dot green"></div>
+          </div>
+          <div class="doc-item" onclick="selectDoc(this, 'bank2')">
+            <div class="doc-icon ok"><i class="fa-solid fa-file-pdf"></i></div>
+            <div style="flex:1">
+              <div class="doc-name">bank_stmt_apr_jun_2024.pdf</div>
+              <div class="doc-size">3.8 MB · 21 pages</div>
+            </div>
+            <div class="status-dot green"></div>
+          </div>
+          <div class="doc-item" onclick="selectDoc(this, 'tax')">
+            <div class="doc-icon warn"><i class="fa-solid fa-file-pdf"></i></div>
+            <div style="flex:1">
+              <div class="doc-name">tax_return_2023.pdf</div>
+              <div class="doc-size">1.1 MB · 6 pages</div>
+            </div>
+            <div class="status-dot amber"></div>
+          </div>
+          <div class="doc-item" onclick="selectDoc(this, 'app')">
+            <div class="doc-icon ok"><i class="fa-solid fa-file-lines"></i></div>
+            <div style="flex:1">
+              <div class="doc-name">merchant_application.pdf</div>
+              <div class="doc-size">0.8 MB · 4 pages</div>
+            </div>
+            <div class="status-dot green"></div>
+          </div>
+          <div class="doc-item" onclick="selectDoc(this, 'dup')">
+            <div class="doc-icon pdf"><i class="fa-solid fa-copy"></i></div>
+            <div style="flex:1">
+              <div class="doc-name">bank_stmt_jan_mar_2024(2).pdf</div>
+              <div class="doc-size">3.2 MB · Duplicate detected</div>
+            </div>
+            <div class="status-dot red"></div>
+          </div>
+        </div>
+
+        <div class="health-card">
+          <div class="health-score-ring">
+            <svg width="80" height="80" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"/>
+              <circle cx="40" cy="40" r="32" fill="none" stroke="#2ECC8A" stroke-width="8" stroke-dasharray="170 201" stroke-linecap="round"/>
+            </svg>
+            <div class="health-score-value">74</div>
+          </div>
+          <div class="health-label">Submission Health Score</div>
+
+          <div class="check-list">
+            <div class="check-item pass"><i class="fa-solid fa-circle-check"></i> 4 of 5 required documents</div>
+            <div class="check-item warn"><i class="fa-solid fa-triangle-exclamation"></i> Tax return — low quality scan</div>
+            <div class="check-item fail"><i class="fa-solid fa-circle-xmark"></i> Missing: Bank stmt Jul–Sep 2024</div>
+            <div class="check-item fail"><i class="fa-solid fa-copy"></i> Duplicate file detected</div>
+            <div class="check-item pass"><i class="fa-solid fa-circle-check"></i> Business name consistent</div>
+            <div class="check-item pass"><i class="fa-solid fa-circle-check"></i> No password-protected files</div>
+          </div>
+        </div>
+
+        <div class="missing-docs">
+          <div class="missing-title"><i class="fa-solid fa-triangle-exclamation"></i> Missing Documents</div>
+          <div class="missing-item">Bank Statement: Jul–Sep 2024</div>
+          <div class="missing-item">Voided Check (optional)</div>
+        </div>
+
+        <div class="intake-actions">
+          <button class="btn" style="width:100%;justify-content:center;" onclick="showToast('Request sent to merchant', 'info')">
+            <i class="fa-solid fa-paper-plane"></i> Request Missing Docs
+          </button>
+          <button class="btn primary" style="width:100%;justify-content:center;opacity:0.5;" title="Resolve issues first">
+            <i class="fa-solid fa-check-circle"></i> Mark Underwriting Ready
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Document analysis -->
+      <div class="intake-right">
+        <div class="edge-case-banner error">
+          <i class="fa-solid fa-copy"></i>
+          <span><strong>Duplicate file detected</strong> — bank_stmt_jan_mar_2024(2).pdf is identical to bank_stmt_jan_mar_2024.pdf. Remove before proceeding.</span>
+        </div>
+        <div class="edge-case-banner warn">
+          <i class="fa-solid fa-eye-low-vision"></i>
+          <span><strong>Low scan quality</strong> — tax_return_2023.pdf has OCR confidence of 61%. Key fields may be unreadable. Request re-scan.</span>
+        </div>
+        <div class="edge-case-banner info">
+          <i class="fa-solid fa-robot"></i>
+          <span>AI has pre-classified all documents and flagged 2 issues. Review below.</span>
+        </div>
+
+        <div class="doc-analysis-grid">
+          <div class="analysis-card">
+            <div class="analysis-card-title">Files Uploaded</div>
+            <div class="analysis-card-value">5</div>
+            <div class="analysis-card-label">4 valid · 1 duplicate</div>
+          </div>
+          <div class="analysis-card">
+            <div class="analysis-card-title">OCR Coverage</div>
+            <div class="analysis-card-value" style="color:var(--amber)">84%</div>
+            <div class="analysis-card-label">1 low-quality file</div>
+          </div>
+          <div class="analysis-card">
+            <div class="analysis-card-title">Banking Months</div>
+            <div class="analysis-card-value" style="color:var(--amber)">6/9</div>
+            <div class="analysis-card-label">Missing Q3 2024</div>
+          </div>
+          <div class="analysis-card">
+            <div class="analysis-card-title">Identity Match</div>
+            <div class="analysis-card-value" style="color:var(--green)">100%</div>
+            <div class="analysis-card-label">Business name consistent</div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-header">
+            <span class="ai-tag"><i class="fa-solid fa-robot"></i> AI</span>
+            <span>Document Classification Results</span>
+          </div>
+          <div class="section-card-body">
+            <table style="width:100%;border-collapse:collapse;font-size:12px;">
+              <thead>
+                <tr style="border-bottom:1px solid var(--border);">
+                  <th style="padding:6px 0;text-align:left;color:var(--text-muted);font-weight:500;font-size:10px;">Filename</th>
+                  <th style="padding:6px 0;text-align:left;color:var(--text-muted);font-weight:500;font-size:10px;">Type Detected</th>
+                  <th style="padding:6px 0;text-align:left;color:var(--text-muted);font-weight:500;font-size:10px;">Period</th>
+                  <th style="padding:6px 0;text-align:left;color:var(--text-muted);font-weight:500;font-size:10px;">OCR Conf.</th>
+                  <th style="padding:6px 0;text-align:left;color:var(--text-muted);font-weight:500;font-size:10px;">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom:1px solid var(--border);">
+                  <td style="padding:8px 0;color:var(--text-secondary);">bank_stmt_jan_mar.pdf</td>
+                  <td style="padding:8px 0;">Bank Statement</td>
+                  <td style="padding:8px 0;font-family:var(--mono);color:var(--text-muted);">Jan–Mar 2024</td>
+                  <td style="padding:8px 0;color:var(--green);font-family:var(--mono);">98%</td>
+                  <td style="padding:8px 0;"><span class="flag-chip" style="background:var(--green-bg);color:var(--green);border:1px solid rgba(46,204,138,0.2);">Valid</span></td>
+                </tr>
+                <tr style="border-bottom:1px solid var(--border);">
+                  <td style="padding:8px 0;color:var(--text-secondary);">bank_stmt_apr_jun.pdf</td>
+                  <td style="padding:8px 0;">Bank Statement</td>
+                  <td style="padding:8px 0;font-family:var(--mono);color:var(--text-muted);">Apr–Jun 2024</td>
+                  <td style="padding:8px 0;color:var(--green);font-family:var(--mono);">96%</td>
+                  <td style="padding:8px 0;"><span class="flag-chip" style="background:var(--green-bg);color:var(--green);border:1px solid rgba(46,204,138,0.2);">Valid</span></td>
+                </tr>
+                <tr style="border-bottom:1px solid var(--border);">
+                  <td style="padding:8px 0;color:var(--text-secondary);">tax_return_2023.pdf</td>
+                  <td style="padding:8px 0;">Tax Return</td>
+                  <td style="padding:8px 0;font-family:var(--mono);color:var(--text-muted);">FY 2023</td>
+                  <td style="padding:8px 0;color:var(--amber);font-family:var(--mono);">61%</td>
+                  <td style="padding:8px 0;"><span class="flag-chip missing">Low Quality</span></td>
+                </tr>
+                <tr style="border-bottom:1px solid var(--border);">
+                  <td style="padding:8px 0;color:var(--text-secondary);">merchant_application.pdf</td>
+                  <td style="padding:8px 0;">Application Form</td>
+                  <td style="padding:8px 0;font-family:var(--mono);color:var(--text-muted);">—</td>
+                  <td style="padding:8px 0;color:var(--green);font-family:var(--mono);">99%</td>
+                  <td style="padding:8px 0;"><span class="flag-chip" style="background:var(--green-bg);color:var(--green);border:1px solid rgba(46,204,138,0.2);">Valid</span></td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0;color:var(--text-muted);text-decoration:line-through;">bank_stmt_jan_mar(2).pdf</td>
+                  <td style="padding:8px 0;color:var(--text-muted);">Bank Statement</td>
+                  <td style="padding:8px 0;font-family:var(--mono);color:var(--text-muted);">Jan–Mar 2024</td>
+                  <td style="padding:8px 0;color:var(--text-muted);font-family:var(--mono);">—</td>
+                  <td style="padding:8px 0;"><span class="flag-chip stacking">Duplicate</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-header">
+            <i class="fa-solid fa-shield-halved icon"></i>
+            <span>AI Audit Log</span>
+          </div>
+          <div class="section-card-body">
+            <div class="audit-item"><span class="audit-time">09:14:32</span><span>AI ingestion started — 5 files queued</span></div>
+            <div class="audit-item"><span class="audit-time">09:14:47</span><span>Classification complete — 4 doc types identified</span></div>
+            <div class="audit-item"><span class="audit-time">09:14:50</span><span>Duplicate detected: SHA-256 hash match on jan_mar files</span></div>
+            <div class="audit-item"><span class="audit-time">09:14:51</span><span>Low OCR confidence flagged on tax_return_2023.pdf (61%)</span></div>
+            <div class="audit-item"><span class="audit-time">09:14:52</span><span>Missing period identified: Jul–Sep 2024 bank statements absent</span></div>
+            <div class="audit-item" style="color:var(--amber)"><span class="audit-time">09:14:52</span><span>Submission health score: 74/100 — NOT underwriting-ready</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================== SCREEN: QUEUE =================== -->
+    <div id="screen-queue" class="screen active">
+      <div class="queue-controls">
+        <div class="search-bar">
+          <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted);font-size:12px;"></i>
+          <input type="text" placeholder="Search deals, merchants, industries...">
+        </div>
+        <div class="queue-filter active"><i class="fa-solid fa-robot" style="font-size:11px;"></i> AI Priority</div>
+        <div class="queue-filter"><i class="fa-solid fa-clock" style="font-size:11px;"></i> SLA</div>
+        <div class="queue-filter"><i class="fa-solid fa-triangle-exclamation" style="font-size:11px;"></i> High Risk</div>
+        <div class="queue-filter"><i class="fa-solid fa-user" style="font-size:11px;"></i> Mine</div>
+        <div style="margin-left:auto;display:flex;gap:8px;">
+          <button class="btn sm"><i class="fa-solid fa-arrows-up-down"></i> Sort</button>
+          <button class="btn sm primary" onclick="switchScreen('workspace')"><i class="fa-solid fa-play"></i> Open Deal</button>
+        </div>
+      </div>
+
+      <div class="queue-body">
+        <div class="queue-table-wrap">
+          <table class="queue-table">
+            <thead>
+              <tr>
+                <th style="width:32px;"></th>
+                <th>Merchant</th>
+                <th>Priority</th>
+                <th>Risk Score</th>
+                <th>Requested</th>
+                <th>Avg Monthly Rev</th>
+                <th>MCA Exposure</th>
+                <th>Flags</th>
+                <th>Assigned</th>
+                <th>SLA</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="urgent" onclick="switchScreen('workspace')">
+                <td><input type="checkbox" style="cursor:pointer;accent-color:var(--brand);"></td>
+                <td>
+                  <div class="merchant-cell">
+                    <div class="merchant-name">Metro Fuel & Auto</div>
+                    <div class="merchant-id">#MCA-2847</div>
+                    <div class="merchant-type">Auto Services · NY</div>
+                  </div>
+                </td>
+                <td><span class="priority-badge urgent"><i class="fa-solid fa-bolt"></i> URGENT</span></td>
+                <td>
+                  <div class="risk-bar-wrap">
+                    <div class="risk-bar"><div class="risk-bar-fill" style="width:87%;background:var(--red);"></div></div>
+                    <span class="risk-label" style="color:var(--red);">87</span>
+                  </div>
+                </td>
+                <td style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">$85,000</td>
+                <td style="font-family:var(--mono);">$42,300</td>
+                <td style="font-family:var(--mono);color:var(--red);">$128,000</td>
+                <td>
+                  <span class="flag-chip stacking">Stacking</span>
+                  <span class="flag-chip missing" style="margin-top:3px;display:inline-flex;">NSF</span>
+                </td>
+                <td>
+                  <div class="underwriter-cell">
+                    <div class="uw-avatar">SR</div>
+                    <span class="uw-name">Sarah R.</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="sla-cell">
+                    <span class="sla-time breach">0h 42m</span>
+                    <span class="sla-label">SLA breach</span>
+                  </div>
+                </td>
+                <td><button class="btn sm primary" onclick="event.stopPropagation();switchScreen('workspace')"><i class="fa-solid fa-arrow-right"></i> Review</button></td>
+              </tr>
+              <tr class="high">
+                <td><input type="checkbox" style="cursor:pointer;accent-color:var(--brand);"></td>
+                <td>
+                  <div class="merchant-cell">
+                    <div class="merchant-name">Apex Café Group</div>
+                    <div class="merchant-id">#MCA-2851</div>
+                    <div class="merchant-type">Food & Beverage · CA</div>
+                  </div>
+                </td>
+                <td><span class="priority-badge high">HIGH</span></td>
+                <td>
+                  <div class="risk-bar-wrap">
+                    <div class="risk-bar"><div class="risk-bar-fill" style="width:63%;background:var(--amber);"></div></div>
+                    <span class="risk-label" style="color:var(--amber);">63</span>
+                  </div>
+                </td>
+                <td style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">$50,000</td>
+                <td style="font-family:var(--mono);">$28,700</td>
+                <td style="font-family:var(--mono);color:var(--amber);">$44,000</td>
+                <td>
+                  <span class="flag-chip missing">Missing</span>
+                </td>
+                <td>
+                  <div class="underwriter-cell">
+                    <div class="uw-avatar">JK</div>
+                    <span class="uw-name">Jake K.</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="sla-cell">
+                    <span class="sla-time near">3h 15m</span>
+                    <span class="sla-label">Due today</span>
+                  </div>
+                </td>
+                <td><button class="btn sm" onclick="event.stopPropagation();switchScreen('workspace')"><i class="fa-solid fa-arrow-right"></i> Review</button></td>
+              </tr>
+              <tr class="medium">
+                <td><input type="checkbox" style="cursor:pointer;accent-color:var(--brand);"></td>
+                <td>
+                  <div class="merchant-cell">
+                    <div class="merchant-name">Sunrise Dental Studio</div>
+                    <div class="merchant-id">#MCA-2849</div>
+                    <div class="merchant-type">Healthcare · TX</div>
+                  </div>
+                </td>
+                <td><span class="priority-badge medium">MED</span></td>
+                <td>
+                  <div class="risk-bar-wrap">
+                    <div class="risk-bar"><div class="risk-bar-fill" style="width:41%;background:var(--brand);"></div></div>
+                    <span class="risk-label" style="color:var(--text-brand);">41</span>
+                  </div>
+                </td>
+                <td style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">$75,000</td>
+                <td style="font-family:var(--mono);">$61,200</td>
+                <td style="font-family:var(--mono);color:var(--text-secondary);">$22,000</td>
+                <td>—</td>
+                <td>
+                  <div class="underwriter-cell">
+                    <div class="uw-avatar">SR</div>
+                    <span class="uw-name">Sarah R.</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="sla-cell">
+                    <span class="sla-time ok">11h 00m</span>
+                    <span class="sla-label">Tomorrow</span>
+                  </div>
+                </td>
+                <td><button class="btn sm" onclick="event.stopPropagation();"><i class="fa-solid fa-arrow-right"></i> Review</button></td>
+              </tr>
+              <tr class="medium">
+                <td><input type="checkbox" style="cursor:pointer;accent-color:var(--brand);"></td>
+                <td>
+                  <div class="merchant-cell">
+                    <div class="merchant-name">Harbor View Logistics</div>
+                    <div class="merchant-id">#MCA-2846</div>
+                    <div class="merchant-type">Logistics · FL</div>
+                  </div>
+                </td>
+                <td><span class="priority-badge medium">MED</span></td>
+                <td>
+                  <div class="risk-bar-wrap">
+                    <div class="risk-bar"><div class="risk-bar-fill" style="width:55%;background:var(--amber);"></div></div>
+                    <span class="risk-label" style="color:var(--amber);">55</span>
+                  </div>
+                </td>
+                <td style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">$120,000</td>
+                <td style="font-family:var(--mono);">$89,400</td>
+                <td style="font-family:var(--mono);color:var(--amber);">$67,500</td>
+                <td><span class="flag-chip stacking">2 MCA</span></td>
+                <td>
+                  <div class="underwriter-cell">
+                    <div class="uw-avatar">MO</div>
+                    <span class="uw-name">Marcus O.</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="sla-cell">
+                    <span class="sla-time ok">18h 30m</span>
+                    <span class="sla-label">Tomorrow</span>
+                  </div>
+                </td>
+                <td><button class="btn sm" onclick="event.stopPropagation();"><i class="fa-solid fa-arrow-right"></i> Review</button></td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" style="cursor:pointer;accent-color:var(--brand);"></td>
+                <td>
+                  <div class="merchant-cell">
+                    <div class="merchant-name">Bright Star Pharmacy</div>
+                    <div class="merchant-id">#MCA-2844</div>
+                    <div class="merchant-type">Retail · IL</div>
+                  </div>
+                </td>
+                <td><span class="priority-badge low">LOW</span></td>
+                <td>
+                  <div class="risk-bar-wrap">
+                    <div class="risk-bar"><div class="risk-bar-fill" style="width:22%;background:var(--green);"></div></div>
+                    <span class="risk-label" style="color:var(--green);">22</span>
+                  </div>
+                </td>
+                <td style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">$35,000</td>
+                <td style="font-family:var(--mono);">$44,800</td>
+                <td style="font-family:var(--mono);color:var(--text-secondary);">$0</td>
+                <td>—</td>
+                <td>
+                  <div class="underwriter-cell">
+                    <div class="uw-avatar">JK</div>
+                    <span class="uw-name">Jake K.</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="sla-cell">
+                    <span class="sla-time ok">2d 4h</span>
+                    <span class="sla-label">Standard</span>
+                  </div>
+                </td>
+                <td><button class="btn sm" onclick="event.stopPropagation();"><i class="fa-solid fa-arrow-right"></i> Review</button></td>
+              </tr>
+              <tr>
+                <td><input type="checkbox" style="cursor:pointer;accent-color:var(--brand);"></td>
+                <td>
+                  <div class="merchant-cell">
+                    <div class="merchant-name">GreenPath Landscaping</div>
+                    <div class="merchant-id">#MCA-2843</div>
+                    <div class="merchant-type">Construction · GA</div>
+                  </div>
+                </td>
+                <td><span class="priority-badge low">LOW</span></td>
+                <td>
+                  <div class="risk-bar-wrap">
+                    <div class="risk-bar"><div class="risk-bar-fill" style="width:31%;background:var(--brand);"></div></div>
+                    <span class="risk-label" style="color:var(--text-brand);">31</span>
+                  </div>
+                </td>
+                <td style="font-family:var(--mono);font-size:11px;color:var(--text-secondary);">$25,000</td>
+                <td style="font-family:var(--mono);">$19,600</td>
+                <td style="font-family:var(--mono);color:var(--text-secondary);">$8,000</td>
+                <td>—</td>
+                <td>
+                  <div class="underwriter-cell">
+                    <div class="uw-avatar">MO</div>
+                    <span class="uw-name">Marcus O.</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="sla-cell">
+                    <span class="sla-time ok">2d 9h</span>
+                    <span class="sla-label">Standard</span>
+                  </div>
+                </td>
+                <td><button class="btn sm" onclick="event.stopPropagation();"><i class="fa-solid fa-arrow-right"></i> Review</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================== SCREEN: WORKSPACE =================== -->
+    <div id="screen-workspace" class="screen">
+      <div class="workspace-body">
+
+        <!-- LEFT PANEL -->
+        <div class="ws-left">
+          <div class="ws-merchant-header">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <span class="priority-badge urgent"><i class="fa-solid fa-bolt"></i> URGENT</span>
+              <span class="ai-tag"><i class="fa-solid fa-robot"></i> AI Active</span>
+            </div>
+            <div class="ws-merchant-name">Metro Fuel & Auto</div>
+            <div class="ws-merchant-meta">#MCA-2847 · Requested $85,000 · NY</div>
+            <div class="ws-merchant-tags">
+              <span class="tag industry"><i class="fa-solid fa-gas-pump" style="font-size:9px;"></i> Auto Services</span>
+              <span class="tag state">New York</span>
+            </div>
+          </div>
+
+          <div class="section-header" style="padding:10px 16px 8px;font-size:10px;">
+            <i class="fa-solid fa-folder-open"></i> Documents
+          </div>
+          <div class="ws-doc-list">
+            <div class="ws-doc-item active">
+              <i class="fa-solid fa-file-lines"></i>
+              <span class="ws-doc-label">Bank Stmt Jan–Mar 2024</span>
+              <span class="ws-doc-pages">18p</span>
+            </div>
+            <div class="ws-doc-item">
+              <i class="fa-solid fa-file-lines"></i>
+              <span class="ws-doc-label">Bank Stmt Apr–Jun 2024</span>
+              <span class="ws-doc-pages">21p</span>
+            </div>
+            <div class="ws-doc-item">
+              <i class="fa-solid fa-file-lines"></i>
+              <span class="ws-doc-label">Bank Stmt Jul–Sep 2024</span>
+              <span class="ws-doc-pages">20p</span>
+            </div>
+            <div class="ws-doc-item">
+              <i class="fa-solid fa-file-invoice-dollar"></i>
+              <span class="ws-doc-label">Tax Return 2023</span>
+              <span class="ws-doc-pages">6p</span>
+            </div>
+            <div class="ws-doc-item">
+              <i class="fa-solid fa-clipboard-list"></i>
+              <span class="ws-doc-label">Merchant Application</span>
+              <span class="ws-doc-pages">4p</span>
+            </div>
+          </div>
+
+          <div class="ws-timeline">
+            <div class="timeline-title">Submission Timeline</div>
+            <div class="timeline-item">
+              <div class="timeline-dot green"></div>
+              <div>
+                <div class="timeline-text">Docs uploaded by merchant</div>
+                <div class="timeline-time">Nov 18, 08:42 AM</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot blue"></div>
+              <div>
+                <div class="timeline-text">AI ingestion complete</div>
+                <div class="timeline-time">Nov 18, 08:47 AM</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot blue"></div>
+              <div>
+                <div class="timeline-text">Assigned to Sarah R.</div>
+                <div class="timeline-time">Nov 18, 09:00 AM</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot amber"></div>
+              <div>
+                <div class="timeline-text">SLA breach — no action</div>
+                <div class="timeline-time">Nov 18, 12:00 PM</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CENTER PANEL -->
+        <div class="ws-center">
+          <div class="ws-center-tabs">
+            <div class="ws-tab active" onclick="switchTab('summary', this)">AI Summary</div>
+            <div class="ws-tab" onclick="switchTab('revenue', this)">Revenue</div>
+            <div class="ws-tab" onclick="switchTab('mca', this)">MCA Detection</div>
+            <div class="ws-tab" onclick="switchTab('risk', this)">Risk Analysis</div>
+          </div>
+
+          <div class="ws-center-body">
+
+            <!-- SUMMARY TAB -->
+            <div id="tab-summary" role="tabpanel" class="active">
+              <div class="ai-summary-card">
+                <div class="ai-summary-header">
+                  <span class="ai-tag"><i class="fa-solid fa-robot"></i> AI Analysis</span>
+                  <span class="ai-summary-title">Deal Summary — Metro Fuel & Auto</span>
+                  <span class="confidence-badge medium">73% confidence</span>
+                </div>
+                <div class="low-conf-overlay">
+                  <i class="fa-solid fa-triangle-exclamation"></i>
+                  <span>Confidence below 80% — Jul–Sep 2024 banking data partially missing. AI has extrapolated Q3 revenue. <strong>Manual verification recommended before deciding.</strong></span>
+                </div>
+                <div class="ai-summary-text">
+                  Metro Fuel & Auto is a New York-based auto services business requesting <span class="ai-highlight">$85,000</span> MCA. AI analysis of 9 months of banking data reveals average monthly deposits of <span class="ai-highlight">$42,300</span>, showing a concerning <span class="ai-highlight" style="background:rgba(255,90,90,0.15);color:var(--red);">−18% revenue decline</span> over the last 3 months vs prior period. ACH debit analysis detected <span class="ai-highlight" style="background:rgba(255,90,90,0.15);color:var(--red);">3 active MCA lenders</span> with estimated combined daily exposure of <span class="ai-highlight" style="background:rgba(255,90,90,0.15);color:var(--red);">$1,847/day</span>. NSF count: <span class="ai-highlight" style="background:rgba(245,166,35,0.15);color:var(--amber);">7 incidents</span> in trailing 90 days. Debt service coverage ratio estimated at <span class="ai-highlight" style="background:rgba(255,90,90,0.15);color:var(--red);">0.61</span> — below acceptable threshold of 1.20.
+                </div>
+              </div>
+
+              <div class="metrics-grid">
+                <div class="metric-card">
+                  <div class="metric-label">Avg Monthly Revenue</div>
+                  <div class="metric-value amber">$42,300</div>
+                  <div class="metric-change neg"><i class="fa-solid fa-arrow-trend-down"></i> −18% vs prior period</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">MCA Daily Burden</div>
+                  <div class="metric-value red">$1,847</div>
+                  <div class="metric-sub">3 active lenders · stacking</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">DSCR</div>
+                  <div class="metric-value red">0.61</div>
+                  <div class="metric-sub">Threshold: ≥1.20</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">NSF Incidents (90d)</div>
+                  <div class="metric-value amber">7</div>
+                  <div class="metric-sub">2 in last 30 days</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">Total MCA Exposure</div>
+                  <div class="metric-value red">$128K</div>
+                  <div class="metric-sub">3.02× monthly revenue</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">Proposed Factor Rate</div>
+                  <div class="metric-value blue">1.42</div>
+                  <div class="metric-sub">AI suggested: N/A (Refer)</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- REVENUE TAB -->
+            <div id="tab-revenue" role="tabpanel">
+              <div class="section-card">
+                <div class="section-card-header"><i class="fa-solid fa-chart-bar icon"></i><span>Monthly Revenue Breakdown</span><span class="ai-tag" style="margin-left:auto;"><i class="fa-solid fa-robot"></i> Extracted</span></div>
+                <div class="section-card-body">
+                  <div style="margin-bottom:14px;">
+                    <div class="pct-bar-row"><span class="pct-bar-label">Jan 2024</span><div class="pct-bar-track"><div class="pct-bar-fill" style="width:88%;background:var(--green);"></div></div><span class="pct-bar-val" style="color:var(--green);">$47.2K</span></div>
+                    <div class="pct-bar-row"><span class="pct-bar-label">Feb 2024</span><div class="pct-bar-track"><div class="pct-bar-fill" style="width:85%;background:var(--green);"></div></div><span class="pct-bar-val" style="color:var(--green);">$45.5K</span></div>
+                    <div class="pct-bar-row"><span class="pct-bar-label">Mar 2024</span><div class="pct-bar-track"><div class="pct-bar-fill" style="width:82%;background:var(--green);"></div></div><span class="pct-bar-val" style="color:var(--green);">$44.1K</span></div>
+                    <div class="pct-bar-row"><span class="pct-bar-label">Apr 2024</span><div class="pct-bar-track"><div class="pct-bar-fill" style="width:79%;background:var(--brand);"></div></div><span class="pct-bar-val">$42.4K</span></div>
+                    <div class="pct-bar-row"><span class="pct-bar-label">May 2024</span><div class="pct-bar-track"><div class="pct-bar-fill" style="width:75%;background:var(--brand);"></div></div><span class="pct-bar-val">$40.3K</span></div>
+                    <div class="pct-bar-row"><span class="pct-bar-label">Jun 2024</span><div class="pct-bar-track"><div class="pct-bar-fill" style="width:71%;background:var(--amber);"></div></div><span class="pct-bar-val" style="color:var(--amber);">$38.1K</span></div>
+                    <div class="pct-bar-row"><span class="pct-bar-label">Jul 2024</span><div class="pct-bar-track"><div class="pct-bar-fill" style="width:65%;background:var(--amber);"></div></div><span class="pct-bar-val" style="color:var(--amber);">$34.8K*</span></div>
+                    <div class="pct-bar-row"><span class="pct-bar-label">Aug 2024</span><div class="pct-bar-track"><div class="pct-bar-fill" style="width:61%;background:var(--red);"></div></div><span class="pct-bar-val" style="color:var(--red);">$32.7K*</span></div>
+                    <div class="pct-bar-row"><span class="pct-bar-label">Sep 2024</span><div class="pct-bar-track"><div class="pct-bar-fill" style="width:57%;background:var(--red);"></div></div><span class="pct-bar-val" style="color:var(--red);">$30.5K*</span></div>
+                  </div>
+                  <div style="font-size:10px;color:var(--text-muted);">* Extrapolated from partial data — manual verification required</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- MCA DETECTION TAB -->
+            <div id="tab-mca" role="tabpanel">
+              <div class="section-card">
+                <div class="section-card-header">
+                  <i class="fa-solid fa-shield-halved icon" style="color:var(--red);"></i>
+                  <span>MCA Stacking Detected — 3 Lenders</span>
+                  <span class="confidence-badge high" style="margin-left:auto;">91% conf.</span>
+                </div>
+                <div class="section-card-body">
+                  <div style="margin-bottom:10px;">
+                    <div class="inline-label"><i class="fa-solid fa-chart-bar"></i> Daily Burden Saturation</div>
+                    <div class="stacking-meter"><div class="stacking-fill" style="width:78%;"></div></div>
+                    <div style="font-size:10px;color:var(--red);">$1,847/day of estimated $2,369/day capacity — 78% saturated</div>
+                  </div>
+                  <div class="mca-detection-item">
+                    <div style="width:30px;height:30px;background:var(--red-bg);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--red);flex-shrink:0;">1</div>
+                    <div style="flex:1;">
+                      <div class="mca-lender">Rapid Capital Funding</div>
+                      <div style="font-size:10px;color:var(--text-muted);">ACH: RAPID*CAP · Daily debits 5×/wk · Since Mar 2024</div>
+                    </div>
+                    <div>
+                      <div class="mca-amount">−$812/day</div>
+                      <div class="mca-freq">Est. balance: $58K</div>
+                    </div>
+                    <div class="mca-evidence"><i class="fa-solid fa-link"></i> 14 txns</div>
+                  </div>
+                  <div class="mca-detection-item">
+                    <div style="width:30px;height:30px;background:var(--amber-bg);border-radius:6px;display:flex;align-items:center;justify-content:function:12px;font-size:12px;font-weight:700;color:var(--amber);flex-shrink:0;align-items:center;justify-content:center;">2</div>
+                    <div style="flex:1;">
+                      <div class="mca-lender">Greenline Merchant Capital</div>
+                      <div style="font-size:10px;color:var(--text-muted);">ACH: GRNLN*MCA · Daily debits M-F · Since Jun 2024</div>
+                    </div>
+                    <div>
+                      <div class="mca-amount">−$694/day</div>
+                      <div class="mca-freq">Est. balance: $42K</div>
+                    </div>
+                    <div class="mca-evidence"><i class="fa-solid fa-link"></i> 9 txns</div>
+                  </div>
+                  <div class="mca-detection-item">
+                    <div style="width:30px;height:30px;background:var(--amber-bg);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--amber);flex-shrink:0;">3</div>
+                    <div style="flex:1;">
+                      <div class="mca-lender">NovaCash Advance</div>
+                      <div style="font-size:10px;color:var(--text-muted);">ACH: NOVA*CSH · Daily debits 3×/wk · Since Aug 2024</div>
+                    </div>
+                    <div>
+                      <div class="mca-amount">−$341/day</div>
+                      <div class="mca-freq">Est. balance: $28K</div>
+                    </div>
+                    <div class="mca-evidence"><i class="fa-solid fa-link"></i> 6 txns</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RISK TAB -->
+            <div id="tab-risk" role="tabpanel">
+              <div class="section-card">
+                <div class="section-card-header"><i class="fa-solid fa-triangle-exclamation icon" style="color:var(--amber);"></i><span>Risk Signal Analysis</span><span class="confidence-badge high" style="margin-left:auto;">86% conf.</span></div>
+                <div class="section-card-body">
+                  <div class="risk-signal">
+                    <i class="fa-solid fa-circle-xmark risk-signal-icon red"></i>
+                    <div>
+                      <div class="risk-signal-text"><strong style="color:var(--text-primary);">MCA Stacking — High Severity.</strong> 3 concurrent MCA obligations detected. Combined daily burden of $1,847 represents 78% of estimated daily revenue capacity.</div>
+                      <div class="risk-signal-source"><i class="fa-solid fa-link" style="font-size:9px;"></i> Source: ACH debit pattern analysis · 29 transactions · Confidence: 91%</div>
+                    </div>
+                  </div>
+                  <div class="risk-signal">
+                    <i class="fa-solid fa-arrow-trend-down risk-signal-icon red"></i>
+                    <div>
+                      <div class="risk-signal-text"><strong style="color:var(--text-primary);">Sustained Revenue Decline.</strong> Month-over-month revenue has declined for 9 consecutive months, totaling −35% from peak. Trend indicates structural weakness, not seasonality.</div>
+                      <div class="risk-signal-source"><i class="fa-solid fa-link" style="font-size:9px;"></i> Source: Deposit analysis across 9 months · Jan–Sep 2024</div>
+                    </div>
+                  </div>
+                  <div class="risk-signal">
+                    <i class="fa-solid fa-triangle-exclamation risk-signal-icon amber"></i>
+                    <div>
+                      <div class="risk-signal-text"><strong style="color:var(--text-primary);">NSF Pattern — 7 Incidents.</strong> 7 NSF events in trailing 90 days with 2 in the last 30 days. Frequency increasing. Suggests cash flow distress consistent with over-leveraging.</div>
+                      <div class="risk-signal-source"><i class="fa-solid fa-link" style="font-size:9px;"></i> Source: Banking statement NSF fee analysis</div>
+                    </div>
+                  </div>
+                  <div class="risk-signal">
+                    <i class="fa-solid fa-circle-check risk-signal-icon green"></i>
+                    <div>
+                      <div class="risk-signal-text"><strong style="color:var(--text-primary);">Business Age — Low Risk.</strong> Business established 2018 (6 years). Stable physical location. Industry (auto services) not flagged as high-fraud sector.</div>
+                      <div class="risk-signal-source"><i class="fa-solid fa-link" style="font-size:9px;"></i> Source: Application form · Public records cross-reference</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- EVIDENCE PANEL (bottom) -->
+          <div class="evidence-panel">
+            <div class="evidence-tabs">
+              <div class="evidence-tab active" onclick="switchEvidenceTab('txns', this)">Transaction Log</div>
+              <div class="evidence-tab" onclick="switchEvidenceTab('nsf', this)">NSF Events</div>
+              <div class="evidence-tab" onclick="switchEvidenceTab('ach', this)">MCA ACH Debits</div>
+            </div>
+            <div class="evidence-body">
+              <div id="etab-txns">
+                <table class="evidence-table">
+                  <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Balance</th><th>Flag</th></tr></thead>
+                  <tbody>
+                    <tr class="highlight"><td style="font-family:var(--mono);white-space:nowrap;">Sep 23</td><td><span class="txn-desc">NOVA*CSH ACH DEBIT</span></td><td><span class="txn-amount debit">−$341.00</span></td><td style="font-family:var(--mono);color:var(--red);">$482.11</td><td><span class="txn-flag mca">MCA</span></td></tr>
+                    <tr class="highlight"><td style="font-family:var(--mono);white-space:nowrap;">Sep 23</td><td><span class="txn-desc">NSF FEE — INSUFF FUNDS</span></td><td><span class="txn-amount debit">−$35.00</span></td><td style="font-family:var(--mono);color:var(--red);">$447.11</td><td><span class="txn-flag nsf">NSF</span></td></tr>
+                    <tr class="highlight"><td style="font-family:var(--mono);white-space:nowrap;">Sep 22</td><td><span class="txn-desc">GRNLN*MCA ACH DEBIT</span></td><td><span class="txn-amount debit">−$694.00</span></td><td style="font-family:var(--mono);">$517.44</td><td><span class="txn-flag mca">MCA</span></td></tr>
+                    <tr class="highlight"><td style="font-family:var(--mono);white-space:nowrap;">Sep 20</td><td><span class="txn-desc">RAPID*CAP ACH DEBIT</span></td><td><span class="txn-amount debit">−$812.00</span></td><td style="font-family:var(--mono);">$1,211.44</td><td><span class="txn-flag mca">MCA</span></td></tr>
+                    <tr><td style="font-family:var(--mono);white-space:nowrap;">Sep 19</td><td><span class="txn-desc">CARD SALES DEPOSIT</span></td><td><span class="txn-amount credit">+$1,840.22</span></td><td style="font-family:var(--mono);">$2,023.44</td><td>—</td></tr>
+                    <tr><td style="font-family:var(--mono);white-space:nowrap;">Sep 18</td><td><span class="txn-desc">GRNLN*MCA ACH DEBIT</span></td><td><span class="txn-amount debit">−$694.00</span></td><td style="font-family:var(--mono);">$183.22</td><td><span class="txn-flag mca">MCA</span></td></tr>
+                    <tr class="highlight"><td style="font-family:var(--mono);white-space:nowrap;">Sep 17</td><td><span class="txn-desc">NSF FEE — RETURNED ITEM</span></td><td><span class="txn-amount debit">−$35.00</span></td><td style="font-family:var(--mono);color:var(--red);">$877.22</td><td><span class="txn-flag nsf">NSF</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="etab-nsf" style="display:none;">
+                <table class="evidence-table">
+                  <thead><tr><th>Date</th><th>Type</th><th>Fee</th><th>Related Debit</th><th>Balance at Event</th></tr></thead>
+                  <tbody>
+                    <tr><td style="font-family:var(--mono);">Sep 23</td><td>Insufficient Funds</td><td><span class="txn-amount debit">−$35</span></td><td>NOVA*CSH $341</td><td style="font-family:var(--mono);color:var(--red);">$447</td></tr>
+                    <tr><td style="font-family:var(--mono);">Sep 17</td><td>Returned Item</td><td><span class="txn-amount debit">−$35</span></td><td>RAPID*CAP $812</td><td style="font-family:var(--mono);color:var(--red);">$877</td></tr>
+                    <tr><td style="font-family:var(--mono);">Aug 28</td><td>Insufficient Funds</td><td><span class="txn-amount debit">−$35</span></td><td>GRNLN*MCA $694</td><td style="font-family:var(--mono);color:var(--red);">$213</td></tr>
+                    <tr><td style="font-family:var(--mono);">Aug 14</td><td>Insufficient Funds</td><td><span class="txn-amount debit">−$35</span></td><td>NOVA*CSH $341</td><td style="font-family:var(--mono);color:var(--red);">$189</td></tr>
+                    <tr><td style="font-family:var(--mono);">Jul 31</td><td>Returned Item</td><td><span class="txn-amount debit">−$35</span></td><td>RAPID*CAP $812</td><td style="font-family:var(--mono);color:var(--red);">$622</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="etab-ach" style="display:none;">
+                <table class="evidence-table">
+                  <thead><tr><th>Lender ID</th><th>Frequency</th><th>Avg Daily</th><th>Last Seen</th><th>Txn Count</th><th>Est. Remaining</th></tr></thead>
+                  <tbody>
+                    <tr class="highlight"><td style="font-family:var(--mono);">RAPID*CAP</td><td>5×/week (M–F)</td><td><span class="txn-amount debit">$812</span></td><td style="font-family:var(--mono);">Sep 20</td><td>14</td><td style="color:var(--red);font-family:var(--mono);">~$58,000</td></tr>
+                    <tr class="highlight"><td style="font-family:var(--mono);">GRNLN*MCA</td><td>5×/week (M–F)</td><td><span class="txn-amount debit">$694</span></td><td style="font-family:var(--mono);">Sep 22</td><td>9</td><td style="color:var(--amber);font-family:var(--mono);">~$42,000</td></tr>
+                    <tr class="highlight"><td style="font-family:var(--mono);">NOVA*CSH</td><td>3×/week (M,W,F)</td><td><span class="txn-amount debit">$341</span></td><td style="font-family:var(--mono);">Sep 23</td><td>6</td><td style="color:var(--amber);font-family:var(--mono);">~$28,000</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL: DECISION -->
+        <div class="ws-right">
+          <div class="decision-panel">
+            <div class="decision-header">
+              <div class="decision-title"><i class="fa-solid fa-robot" style="font-size:12px;margin-right:4px;"></i>AI Recommendation</div>
+              <div class="ai-rec-card">
+                <div class="ai-rec-label"><i class="fa-solid fa-robot"></i> AI suggests — override anytime</div>
+                <div class="ai-rec-verdict refer">REFER</div>
+                <div class="conf-meter"><div class="conf-fill" style="width:73%;background:var(--amber);"></div></div>
+                <div class="conf-label"><span>Confidence</span><span>73%</span></div>
+                <div style="font-size:10.5px;color:var(--text-secondary);margin-top:8px;line-height:1.5;">
+                  High stacking risk + declining revenue. Possible approval at reduced amount ($25–35K) pending senior review of Q3 actuals.
+                </div>
+              </div>
+
+              <div class="inline-label"><i class="fa-solid fa-robot"></i> AI-generated notes (editable)</div>
+              <textarea class="notes-area" rows="5" id="ai-notes">Metro Fuel & Auto presents elevated risk due to confirmed 3-lender MCA stacking ($1,847/day combined) against declining monthly revenue (−18% Q3 vs Q1). DSCR of 0.61 is below policy minimum. 7 NSF events in trailing 90 days. If considering approval, recommend reduced amount not exceeding $30K with daily remittance structure. Verify Q3 bank data before final decision.</textarea>
+
+              <div class="notes-label"><i class="fa-solid fa-user"></i> Underwriter notes</div>
+              <textarea class="notes-area" rows="3" placeholder="Add your analysis and override reasoning here..."></textarea>
+            </div>
+          </div>
+
+          <div class="audit-trail">
+            <div class="audit-title"><i class="fa-solid fa-shield-halved" style="font-size:11px;"></i> Audit Log</div>
+            <div class="audit-item"><span class="audit-time">12:47</span><span>AI analysis loaded — 73% conf.</span></div>
+            <div class="audit-item"><span class="audit-time">12:49</span><span>Sarah R. opened workspace</span></div>
+            <div class="audit-item"><span class="audit-time">12:51</span><span>MCA tab reviewed</span></div>
+            <div class="audit-item" style="color:var(--text-brand);"><span class="audit-time">12:52</span><span>AI notes edited by Sarah R.</span></div>
+          </div>
+
+          <div class="decision-btns" id="decision-btns">
+            <div style="font-size:10px;color:var(--text-muted);margin-bottom:2px;text-align:center;text-transform:uppercase;letter-spacing:0.5px;">Human Decision — Final</div>
+            <button class="decision-btn approve" onclick="openModal('APPROVE')"><i class="fa-solid fa-circle-check"></i> Approve</button>
+            <button class="decision-btn refer" onclick="openModal('REFER')"><i class="fa-solid fa-arrow-right-arrow-left"></i> Refer to Senior</button>
+            <button class="decision-btn decline" onclick="openModal('DECLINE')"><i class="fa-solid fa-circle-xmark"></i> Decline</button>
+            <button class="decision-btn ineligible" onclick="openModal('INELIGIBLE')"><i class="fa-solid fa-ban"></i> Ineligible</button>
+          </div>
+          <div id="decided-banner" style="display:none;"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL OVERLAY -->
+<div id="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(17,24,39,0.45);z-index:200;align-items:center;justify-content:center;">
+  <div id="modal-box" style="background:#fff;border-radius:16px;width:460px;box-shadow:0 20px 60px rgba(0,0,0,0.18);border:1px solid rgba(0,0,0,0.08);overflow:hidden;">
+
+    <!-- Modal header -->
+    <div id="modal-header" style="padding:20px 24px 16px;border-bottom:1px solid rgba(0,0,0,0.08);">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="modal-icon-wrap" style="width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;"></div>
+        <div>
+          <div id="modal-title" style="font-size:15px;font-weight:600;color:#111827;"></div>
+          <div style="font-size:12px;color:#6B7280;margin-top:2px;">Metro Fuel & Auto · #MCA-2847</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal body -->
+    <div style="padding:20px 24px;">
+
+      <!-- Deal summary strip -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:18px;">
+        <div style="background:#F4F5F9;border-radius:8px;padding:10px 12px;">
+          <div style="font-size:10px;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Requested</div>
+          <div style="font-size:14px;font-weight:600;font-family:'DM Mono',monospace;">$85,000</div>
+        </div>
+        <div style="background:#F4F5F9;border-radius:8px;padding:10px 12px;">
+          <div style="font-size:10px;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Risk Score</div>
+          <div style="font-size:14px;font-weight:600;font-family:'DM Mono',monospace;color:#D93636;">87 / High</div>
+        </div>
+        <div style="background:#F4F5F9;border-radius:8px;padding:10px 12px;">
+          <div style="font-size:10px;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">AI Rec.</div>
+          <div style="font-size:14px;font-weight:600;font-family:'DM Mono',monospace;color:#C97C10;">REFER</div>
+        </div>
+      </div>
+
+      <!-- APPROVE fields -->
+      <div id="modal-fields-APPROVE" class="modal-fields" style="display:none;">
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px;font-weight:500;color:#374151;display:block;margin-bottom:6px;">Approved Amount</label>
+          <input type="text" value="$85,000" style="width:100%;padding:9px 12px;border:1px solid rgba(0,0,0,0.13);border-radius:8px;font-size:13px;font-family:'DM Mono',monospace;outline:none;color:#111827;">
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px;font-weight:500;color:#374151;display:block;margin-bottom:6px;">Factor Rate</label>
+          <input type="text" value="1.42" style="width:100%;padding:9px 12px;border:1px solid rgba(0,0,0,0.13);border-radius:8px;font-size:13px;font-family:'DM Mono',monospace;outline:none;color:#111827;">
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px;font-weight:500;color:#374151;display:block;margin-bottom:6px;">Remittance Structure</label>
+          <select style="width:100%;padding:9px 12px;border:1px solid rgba(0,0,0,0.13);border-radius:8px;font-size:13px;outline:none;color:#111827;background:#fff;">
+            <option>Daily ACH</option>
+            <option>Weekly ACH</option>
+            <option>Split funding</option>
+          </select>
+        </div>
+        <div style="background:rgba(14,156,101,0.07);border:1px solid rgba(14,156,101,0.2);border-radius:8px;padding:10px 12px;font-size:11.5px;color:#0E9C65;display:flex;gap:8px;align-items:flex-start;">
+          <i class="fa-solid fa-triangle-exclamation" style="margin-top:1px;flex-shrink:0;"></i>
+          <span>AI recommendation differs (REFER). Approving overrides AI suggestion — your reasoning will be logged.</span>
+        </div>
+      </div>
+
+      <!-- REFER fields -->
+      <div id="modal-fields-REFER" class="modal-fields" style="display:none;">
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px;font-weight:500;color:#374151;display:block;margin-bottom:6px;">Refer to</label>
+          <select style="width:100%;padding:9px 12px;border:1px solid rgba(0,0,0,0.13);border-radius:8px;font-size:13px;outline:none;color:#111827;background:#fff;">
+            <option>Marcus O. — Senior Underwriter</option>
+            <option>Dana L. — Senior Underwriter</option>
+            <option>Tom B. — Underwriting Manager</option>
+          </select>
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px;font-weight:500;color:#374151;display:block;margin-bottom:6px;">Reason for referral</label>
+          <select style="width:100%;padding:9px 12px;border:1px solid rgba(0,0,0,0.13);border-radius:8px;font-size:13px;outline:none;color:#111827;background:#fff;">
+            <option>Exceeds junior underwriter approval limit</option>
+            <option>High MCA stacking — senior review required</option>
+            <option>Conflicting risk signals — needs second opinion</option>
+            <option>Low AI confidence — manual deep review</option>
+            <option>Partial banking data — escalate for verification</option>
+          </select>
+        </div>
+        <div style="margin-bottom:0;">
+          <label style="font-size:11px;font-weight:500;color:#374151;display:block;margin-bottom:6px;">Note to reviewer (optional)</label>
+          <textarea style="width:100%;padding:9px 12px;border:1px solid rgba(0,0,0,0.13);border-radius:8px;font-size:12px;outline:none;color:#111827;resize:none;font-family:'DM Sans',sans-serif;line-height:1.5;" rows="2" placeholder="Add context for the senior underwriter..."></textarea>
+        </div>
+      </div>
+
+      <!-- DECLINE fields -->
+      <div id="modal-fields-DECLINE" class="modal-fields" style="display:none;">
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px;font-weight:500;color:#374151;display:block;margin-bottom:6px;">Primary decline reason <span style="color:#D93636;">*</span></label>
+          <select id="decline-reason" style="width:100%;padding:9px 12px;border:1px solid rgba(0,0,0,0.13);border-radius:8px;font-size:13px;outline:none;color:#111827;background:#fff;">
+            <option value="">Select a reason...</option>
+            <option>MCA stacking — over-leveraged</option>
+            <option>DSCR below policy minimum (1.20)</option>
+            <option>Insufficient revenue — below floor</option>
+            <option>Excessive NSF frequency</option>
+            <option>Declining revenue trend</option>
+            <option>Identity / business verification failed</option>
+            <option>Fraudulent documentation suspected</option>
+            <option>Industry restriction</option>
+          </select>
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px;font-weight:500;color:#374151;display:block;margin-bottom:6px;">Additional notes for compliance record</label>
+          <textarea style="width:100%;padding:9px 12px;border:1px solid rgba(0,0,0,0.13);border-radius:8px;font-size:12px;outline:none;color:#111827;resize:none;font-family:'DM Sans',sans-serif;line-height:1.5;" rows="3" placeholder="Document your reasoning — this is logged permanently..."></textarea>
+        </div>
+        <div style="background:rgba(217,54,54,0.06);border:1px solid rgba(217,54,54,0.18);border-radius:8px;padding:10px 12px;font-size:11.5px;color:#D93636;display:flex;gap:8px;align-items:flex-start;">
+          <i class="fa-solid fa-circle-xmark" style="margin-top:1px;flex-shrink:0;"></i>
+          <span>This action is final. The merchant will be notified and the deal will be archived. Cannot be undone without manager override.</span>
+        </div>
+      </div>
+
+      <!-- INELIGIBLE fields -->
+      <div id="modal-fields-INELIGIBLE" class="modal-fields" style="display:none;">
+        <div style="margin-bottom:14px;">
+          <label style="font-size:11px;font-weight:500;color:#374151;display:block;margin-bottom:6px;">Ineligibility reason <span style="color:#D93636;">*</span></label>
+          <select style="width:100%;padding:9px 12px;border:1px solid rgba(0,0,0,0.13);border-radius:8px;font-size:13px;outline:none;color:#111827;background:#fff;">
+            <option value="">Select a reason...</option>
+            <option>Business in prohibited industry</option>
+            <option>Business age below minimum (6 months)</option>
+            <option>Revenue below minimum threshold</option>
+            <option>Active bankruptcy or judgment</option>
+            <option>Geographic restriction</option>
+            <option>Prior default with our company</option>
+          </select>
+        </div>
+        <div style="background:rgba(0,0,0,0.04);border:1px solid rgba(0,0,0,0.09);border-radius:8px;padding:10px 12px;font-size:11.5px;color:#6B7280;display:flex;gap:8px;align-items:flex-start;">
+          <i class="fa-solid fa-ban" style="margin-top:1px;flex-shrink:0;"></i>
+          <span>Ineligible deals are archived and excluded from future queue prioritization. Merchant may reapply after 90 days unless permanently restricted.</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Modal footer -->
+    <div style="padding:14px 24px;border-top:1px solid rgba(0,0,0,0.07);display:flex;align-items:center;justify-content:flex-end;gap:10px;background:#FAFAFA;">
+      <button onclick="closeModal()" style="padding:9px 18px;border-radius:8px;border:1px solid rgba(0,0,0,0.13);background:#fff;font-size:13px;font-weight:500;cursor:pointer;color:#374151;font-family:'DM Sans',sans-serif;">Cancel</button>
+      <button id="modal-confirm-btn" onclick="confirmDecision()" style="padding:9px 20px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:7px;"></button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">
+  <i class="fa-solid fa-circle-check" id="toast-icon"></i>
+  <span id="toast-msg">Action completed</span>
+</div>
+
+<script>
+let currentVerdict = null;
+
+const MODAL_CONFIG = {
+  APPROVE: {
+    title: 'Confirm Approval',
+    icon: 'fa-circle-check',
+    iconBg: 'rgba(14,156,101,0.1)',
+    iconColor: '#0E9C65',
+    btnBg: '#0E9C65',
+    btnLabel: 'Confirm Approval'
+  },
+  REFER: {
+    title: 'Refer to Senior Underwriter',
+    icon: 'fa-arrow-right-arrow-left',
+    iconBg: 'rgba(201,124,16,0.1)',
+    iconColor: '#C97C10',
+    btnBg: '#C97C10',
+    btnLabel: 'Send Referral'
+  },
+  DECLINE: {
+    title: 'Decline Deal',
+    icon: 'fa-circle-xmark',
+    iconBg: 'rgba(217,54,54,0.1)',
+    iconColor: '#D93636',
+    btnBg: '#D93636',
+    btnLabel: 'Confirm Decline'
+  },
+  INELIGIBLE: {
+    title: 'Mark as Ineligible',
+    icon: 'fa-ban',
+    iconBg: 'rgba(0,0,0,0.07)',
+    iconColor: '#6B7280',
+    btnBg: '#374151',
+    btnLabel: 'Mark Ineligible'
+  }
+};
+
+function openModal(verdict) {
+  currentVerdict = verdict;
+  const cfg = MODAL_CONFIG[verdict];
+  const overlay = document.getElementById('modal-overlay');
+
+  document.getElementById('modal-title').textContent = cfg.title;
+  const wrap = document.getElementById('modal-icon-wrap');
+  wrap.style.background = cfg.iconBg;
+  wrap.innerHTML = `<i class="fa-solid ${cfg.icon}" style="color:${cfg.iconColor};"></i>`;
+
+  const btn = document.getElementById('modal-confirm-btn');
+  btn.style.background = cfg.btnBg;
+  btn.style.color = '#fff';
+  btn.innerHTML = `<i class="fa-solid ${cfg.icon}"></i> ${cfg.btnLabel}`;
+
+  document.querySelectorAll('.modal-fields').forEach(f => f.style.display = 'none');
+  const fields = document.getElementById('modal-fields-' + verdict);
+  if (fields) fields.style.display = 'block';
+
+  overlay.style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').style.display = 'none';
+  currentVerdict = null;
+}
+
+function confirmDecision() {
+  if (!currentVerdict) return;
+
+  if (currentVerdict === 'DECLINE') {
+    const reason = document.getElementById('decline-reason');
+    if (reason && !reason.value) {
+      reason.style.borderColor = '#D93636';
+      reason.focus();
+      return;
+    }
+  }
+
+  closeModal();
+  applyDecidedState(currentVerdict);
+  logAuditEntry(currentVerdict);
+  showToast(currentVerdict);
+}
+
+function applyDecidedState(verdict) {
+  const cfg = MODAL_CONFIG[verdict];
+  const btns = document.getElementById('decision-btns');
+  const banner = document.getElementById('decided-banner');
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+
+  btns.style.display = 'none';
+
+  const verdictColors = {
+    APPROVE: { bg: 'rgba(14,156,101,0.08)', border: 'rgba(14,156,101,0.25)', color: '#0E9C65' },
+    REFER:   { bg: 'rgba(201,124,16,0.08)', border: 'rgba(201,124,16,0.25)', color: '#C97C10' },
+    DECLINE: { bg: 'rgba(217,54,54,0.08)',  border: 'rgba(217,54,54,0.25)',  color: '#D93636' },
+    INELIGIBLE: { bg: 'rgba(0,0,0,0.05)',   border: 'rgba(0,0,0,0.13)',      color: '#6B7280' }
+  };
+  const vc = verdictColors[verdict];
+
+  banner.style.cssText = `display:block;margin:14px 16px 16px;background:${vc.bg};border:1px solid ${vc.border};border-radius:10px;padding:14px 16px;`;
+  banner.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+      <i class="fa-solid ${cfg.icon}" style="color:${vc.color};font-size:16px;"></i>
+      <span style="font-size:13px;font-weight:600;color:${vc.color};">${verdict}</span>
+      <span style="margin-left:auto;font-size:10px;color:#9CA3AF;font-family:'DM Mono',monospace;">${time}</span>
+    </div>
+    <div style="font-size:11.5px;color:#4B5563;line-height:1.5;margin-bottom:10px;">Decision submitted by <strong>Sarah R.</strong> and logged to compliance audit trail.</div>
+    <button onclick="undoDecision()" style="font-size:11px;color:#9CA3AF;background:none;border:none;cursor:pointer;padding:0;font-family:'DM Sans',sans-serif;text-decoration:underline;">Undo (2 min window)</button>
+  `;
+
+  setTimeout(() => {
+    const undo = banner.querySelector('button');
+    if (undo) { undo.style.opacity = '0.3'; undo.style.pointerEvents = 'none'; undo.textContent = 'Undo window expired'; }
+  }, 120000);
+}
+
+function undoDecision() {
+  document.getElementById('decided-banner').style.display = 'none';
+  document.getElementById('decision-btns').style.display = 'flex';
+  showToastRaw('Decision undone — deal returned to queue', 'info');
+  logAuditEntryRaw('Decision undone by Sarah R. — returned to queue', 'var(--amber)');
+}
+
+function logAuditEntry(verdict) {
+  const msgs = {
+    APPROVE: 'Deal APPROVED by Sarah R. — sent to funder',
+    REFER: 'Referred to Marcus O. by Sarah R.',
+    DECLINE: 'Deal DECLINED by Sarah R. — merchant notified',
+    INELIGIBLE: 'Marked INELIGIBLE by Sarah R. — archived'
+  };
+  const colors = {
+    APPROVE: 'var(--green)', REFER: 'var(--amber)',
+    DECLINE: 'var(--red)', INELIGIBLE: '#6B7280'
+  };
+  logAuditEntryRaw(msgs[verdict], colors[verdict]);
+}
+
+function logAuditEntryRaw(msg, color) {
+  const log = document.querySelector('.audit-trail');
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  const item = document.createElement('div');
+  item.className = 'audit-item';
+  item.style.color = color;
+  item.style.fontWeight = '500';
+  item.innerHTML = `<span class="audit-time">${time}</span><span>${msg}</span>`;
+  log.appendChild(item);
+  log.scrollTop = log.scrollHeight;
+}
+
+function showToast(verdict) {
+  const msgs = {
+    APPROVE: { text: 'Deal approved — forwarded to funder', icon: 'fa-circle-check', type: 'success' },
+    REFER:   { text: 'Referred to Marcus O. — notified by email', icon: 'fa-arrow-right-arrow-left', type: 'info' },
+    DECLINE: { text: 'Deal declined — compliance record saved', icon: 'fa-circle-xmark', type: 'warn' },
+    INELIGIBLE: { text: 'Marked ineligible — deal archived', icon: 'fa-ban', type: 'neutral' }
+  };
+  const m = msgs[verdict];
+  showToastRaw(m.text, m.type, m.icon);
+}
+
+function showToastRaw(msg, type, icon) {
+  const t = document.getElementById('toast');
+  const i = document.getElementById('toast-icon');
+  const m = document.getElementById('toast-msg');
+  t.className = type || 'info';
+  i.className = `fa-solid ${icon || 'fa-circle-info'}`;
+  m.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+function switchScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  const navEl = document.getElementById('nav-' + id);
+  if (navEl) navEl.classList.add('active');
+  const titles = {
+    intake: ['Intake Validation', '1 submission pending review'],
+    queue: ['Underwriting Queue', '12 deals pending · AI-prioritized'],
+    workspace: ['AI Deal Workspace — Metro Fuel & Auto', '#MCA-2847 · SLA breach — immediate review required']
+  };
+  document.getElementById('topbar-title').textContent = titles[id][0];
+  document.getElementById('topbar-sub').textContent = titles[id][1];
+}
+
+function switchTab(id, el) {
+  document.querySelectorAll('.ws-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('[role="tabpanel"]').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  const panel = document.getElementById('tab-' + id);
+  if (panel) panel.classList.add('active');
+}
+
+function switchEvidenceTab(id, el) {
+  document.querySelectorAll('.evidence-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('[id^="etab-"]').forEach(p => p.style.display = 'none');
+  el.classList.add('active');
+  const panel = document.getElementById('etab-' + id);
+  if (panel) panel.style.display = 'block';
+}
+
+function selectDoc(el, id) {
+  document.querySelectorAll('.doc-item').forEach(d => d.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
